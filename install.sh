@@ -12,6 +12,14 @@ if [[ ! -f .env ]]; then
   exit 1
 fi
 
+# launchd agents are per-user. Under sudo they would install into root's
+# LaunchAgents and never run as you.
+if [[ "$EUID" -eq 0 ]]; then
+  echo "ERROR: do not run this with sudo — the agents would install for root, not you." >&2
+  echo "Run ./install.sh as yourself; it asks for sudo only for the pmset wake step." >&2
+  exit 1
+fi
+
 # shellcheck disable=SC1091
 LABEL_PREFIX="$(grep -E '^LAUNCHD_LABEL_PREFIX=' .env | cut -d= -f2- | tr -d ' \r' || true)"
 LABEL_PREFIX="${LABEL_PREFIX:-com.zenhr}"
@@ -52,11 +60,27 @@ if [[ -n "$WAKE_COMMAND" ]]; then
   if pmset -g sched | grep -qi 'repeating power events'; then
     echo "Scheduled wake already present:"
     pmset -g sched | sed -n '/[Rr]epeating power events/,$p'
-    echo "Replace it with the current .env schedule by running:"
+    PROMPT="Replace it with the current .env schedule?"
   else
     echo "No scheduled wake found — a sleeping Mac will run the job late."
-    echo "Install it by running:"
+    PROMPT="Schedule the wake now?"
   fi
+
   echo
   echo "  sudo $WAKE_COMMAND"
+  echo
+
+  if [[ -t 0 ]]; then
+    read -r -p "$PROMPT [y/N] " reply
+    if [[ "$reply" =~ ^[Yy]$ ]]; then
+      # shellcheck disable=SC2086
+      sudo $WAKE_COMMAND
+      echo
+      pmset -g sched
+    else
+      echo "Skipped. Run the command above yourself when ready."
+    fi
+  else
+    echo "Not a terminal — run the command above yourself."
+  fi
 fi

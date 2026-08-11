@@ -14,7 +14,9 @@ cp .env.example .env      # fill in ATTENDANCE_USERNAME / ATTENDANCE_PASSWORD
 ./install.sh              # generates the launchd agents from .env and loads them
 ```
 
-`install.sh` finishes by printing a `sudo pmset` command that wakes the Mac before clock-in — run it too, otherwise a sleeping Mac clocks in late. See [Scheduling notes](#scheduling-notes).
+Run `install.sh` **as yourself, not with sudo** — launchd agents are per-user, and under sudo they would install for root and never fire for you. It refuses to run as root for that reason.
+
+At the end it offers to schedule a Mac wake before clock-in and asks for sudo for that one `pmset` command. Answer yes, or decline and run the printed command later. Without it, a sleeping Mac clocks in late — see [Scheduling notes](#scheduling-notes).
 
 ## Configuration
 
@@ -92,14 +94,14 @@ If the markup changes, run `npm run status` to dump the card text, a screenshot,
 
 launchd fires at the configured times in Mac local time; `run.sh` then sleeps a random `0..JITTER_MINUTES` before acting.
 
-A sleeping Mac runs nothing — the job fires once on wake instead, so the timestamp is late but the action still happens. `install.sh` reports whether a wake is scheduled and prints a `pmset repeat` command derived from `CLOCK_IN_TIME`, `WORK_DAYS`, and `WAKE_LEAD_MINUTES`. With the defaults that is:
+A sleeping Mac runs nothing — the job fires once on wake instead, so the timestamp is late but the action still happens. `install.sh` reports whether a wake is scheduled and offers to install one derived from `CLOCK_IN_TIME`, `WORK_DAYS`, and `WAKE_LEAD_MINUTES`. With the defaults that is:
 
 ```bash
 sudo pmset repeat wakeorpoweron MTWRF 09:25:00
 pmset -g sched     # verify
 ```
 
-It needs sudo, so `install.sh` prints it rather than running it. Re-run it after changing any of those three values; `npx tsx src/generate-wake-command.ts` prints the current one on its own.
+Re-run `./install.sh` after changing any of those three values and accept the prompt; `npx tsx src/generate-wake-command.ts` prints the current command on its own if you would rather run it by hand.
 
 Limits worth knowing:
 
