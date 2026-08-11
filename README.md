@@ -18,6 +18,12 @@ Run `install.sh` **as yourself, not with sudo** — launchd agents are per-user,
 
 At the end it offers to schedule a Mac wake before clock-in and asks for sudo for that one `pmset` command. Answer yes, or decline and run the printed command later. Without it, a sleeping Mac clocks in late — see [Scheduling notes](#scheduling-notes).
 
+After the first scheduled run, confirm it fired:
+
+```bash
+tail -3 logs/attendance.log
+```
+
 ## Configuration
 
 Everything lives in `.env`. Re-run `./install.sh` after changing any schedule value — the launchd agents are generated from these.
@@ -103,13 +109,31 @@ pmset -g sched     # verify
 
 Re-run `./install.sh` after changing any of those three values and accept the prompt; `npx tsx src/generate-wake-command.ts` prints the current command on its own if you would rather run it by hand.
 
+Check that everything is in place:
+
+```bash
+pmset -g sched              # expect a "Repeating power events" section
+launchctl list | grep zenhr # expect both agents
+```
+
+A healthy setup looks like this:
+
+```
+Repeating power events:
+  wakepoweron at 9:25AM weekdays only
+-	0	com.zenhr.clockout
+-	0	com.zenhr.clockin
+```
+
+If the "Repeating power events" section is missing entirely, no wake is scheduled — the entries under "Scheduled power events" are usually macOS's own calendar and update alarms, not yours.
+
 Limits worth knowing:
 
 - macOS keeps only **one** `pmset repeat` schedule, so clock-out relies on the Mac already being awake — or runs late on the next wake.
-- Waking with the lid closed needs AC power. On battery the Mac stays asleep until you open it.
+- A closed lid means sleep unless the Mac is in clamshell mode (AC power plus an external display). Scheduled wake works with the lid closed on AC; on battery the Mac stays asleep until you open it.
 - A powered-off Mac misses the run entirely.
 
-None of these lose data: the already-clocked checks read live state, so a late run still clocks in if needed and skips if the action was already recorded.
+None of these lose data: the already-clocked checks read live state, so a late run still clocks in if needed and skips if the action was already recorded. Only the recorded timestamp slips.
 
 Test the scheduled path without waiting:
 
