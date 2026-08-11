@@ -62,8 +62,16 @@ fi
 export PATH="$NODE_BIN_DIR:$PATH"
 
 # Jitter: launchd fires on the exact minute; spread the actual click over a
-# 0-10 minute window so timestamps do not look machine-generated.
-JITTER_SECONDS="${JITTER_SECONDS:-$((RANDOM % 600))}"
+# JITTER_MINUTES window so timestamps do not look machine-generated.
+if [[ -z "${JITTER_SECONDS:-}" ]]; then
+  JITTER_MINUTES="$(grep -E '^JITTER_MINUTES=' .env 2>/dev/null | cut -d= -f2- | tr -dc '0-9' || true)"
+  JITTER_MINUTES="${JITTER_MINUTES:-10}"
+  if [[ "$JITTER_MINUTES" -gt 0 ]]; then
+    JITTER_SECONDS=$((RANDOM % (JITTER_MINUTES * 60)))
+  else
+    JITTER_SECONDS=0
+  fi
+fi
 echo "[$(date '+%Y-%m-%d %H:%M:%S')] $ACTION scheduled, sleeping ${JITTER_SECONDS}s jitter"
 sleep "$JITTER_SECONDS"
 

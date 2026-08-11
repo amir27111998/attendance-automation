@@ -1,24 +1,38 @@
 #!/bin/bash
 #
-# Installs the launchd agents for ZenHR clock-in/clock-out.
+# Generates launchd agents from .env and loads them.
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AGENTS_DIR="$HOME/Library/LaunchAgents"
-LABELS=(com.zenhr.clockin com.zenhr.clockout)
+cd "$PROJECT_DIR"
 
-if [[ ! -f "$PROJECT_DIR/.env" ]]; then
+if [[ ! -f .env ]]; then
   echo "ERROR: $PROJECT_DIR/.env not found. Copy .env.example to .env first." >&2
   exit 1
 fi
 
-mkdir -p "$AGENTS_DIR" "$PROJECT_DIR/logs"
-chmod +x "$PROJECT_DIR/run.sh"
+# shellcheck disable=SC1091
+LABEL_PREFIX="$(grep -E '^LAUNCHD_LABEL_PREFIX=' .env | cut -d= -f2- | tr -d ' \r' || true)"
+LABEL_PREFIX="${LABEL_PREFIX:-com.zenhr}"
 
-for label in "${LABELS[@]}"; do
+mkdir -p "$AGENTS_DIR" logs
+chmod +x run.sh
+
+# Rewrites launchd/*.plist from CLOCK_IN_TIME / CLOCK_OUT_TIME / WORK_DAYS.
+npx tsx src/generate-plists.ts > /dev/null
+
+for action in clockin clockout; do
+  label="$LABEL_PREFIX.$action"
+  source_plist="launchd/$label.plist"
   target="$AGENTS_DIR/$label.plist"
-  sed "s|__PROJECT_DIR__|$PROJECT_DIR|g" "$PROJECT_DIR/launchd/$label.plist" > "$target"
 
+  if [[ ! -f "$source_plist" ]]; then
+    echo "ERROR: expected generated plist at $source_plist" >&2
+    exit 1
+  fi
+
+  cp "$source_plist" "$target"
   launchctl bootout "gui/$UID/$label" 2>/dev/null || true
   launchctl bootstrap "gui/$UID" "$target"
   echo "Loaded $label"
@@ -26,9 +40,11 @@ done
 
 echo
 echo "Scheduled jobs:"
-launchctl list | grep zenhr || true
+launchctl list | grep "$LABEL_PREFIX" || true
 
 echo
-echo "Next (optional, needs sudo) — wake the Mac before the 9:30 clock-in:"
+echo "Re-run ./install.sh after changing schedule values in .env."
+echo
+echo "Optional (needs sudo) — wake the Mac shortly before clock-in:"
 echo "  sudo pmset repeat wakeorpoweron MTWRF 09:25:00"
 echo "Verify with: pmset -g sched"

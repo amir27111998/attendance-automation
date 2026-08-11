@@ -1,3 +1,6 @@
+/** www.zenhr.com is the marketing site; the application itself lives here. */
+export const DEFAULT_BASE_URL = 'https://app.zenhr.com';
+
 /**
  * Every ZenHR DOM hook lives here. ZenHR's markup is not publicly documented and
  * varies by tenant, so each entry is a list of candidates tried in order — run

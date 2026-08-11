@@ -1,12 +1,20 @@
 #!/bin/bash
 #
-# Removes the launchd agents for ZenHR clock-in/clock-out.
+# Unloads and removes the launchd agents.
 set -euo pipefail
 
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AGENTS_DIR="$HOME/Library/LaunchAgents"
-LABELS=(com.zenhr.clockin com.zenhr.clockout)
+cd "$PROJECT_DIR"
 
-for label in "${LABELS[@]}"; do
+LABEL_PREFIX=""
+if [[ -f .env ]]; then
+  LABEL_PREFIX="$(grep -E '^LAUNCHD_LABEL_PREFIX=' .env | cut -d= -f2- | tr -d ' \r' || true)"
+fi
+LABEL_PREFIX="${LABEL_PREFIX:-com.zenhr}"
+
+for action in clockin clockout; do
+  label="$LABEL_PREFIX.$action"
   launchctl bootout "gui/$UID/$label" 2>/dev/null || true
   rm -f "$AGENTS_DIR/$label.plist"
   echo "Removed $label"

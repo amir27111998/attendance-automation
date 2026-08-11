@@ -1,6 +1,10 @@
 .env
+.env.backup-*
 node_modules/
 state/
 logs/
 screenshots/
 debug/
+
+# Rendered from .env by src/generate-plists.ts at install time.
+launchd/*.plist

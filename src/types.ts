@@ -1,7 +1,11 @@
-export type Action = 'clockin' | 'clockout' | 'status';
+/** Actions that mutate attendance state. */
+export type ClockAction = 'clockin' | 'clockout';
+
+/** Everything the CLI accepts, including the read-only inspection mode. */
+export type Action = ClockAction | 'status';
 
 export type SkipReason =
-  | 'weekend'
+  | 'non-working-day'
   | 'holiday'
   | 'on-leave'
   | 'already-clocked-in'
@@ -14,28 +18,54 @@ export type Outcome =
   | { kind: 'skipped'; reason: SkipReason; detail?: string }
   | { kind: 'error'; message: string };
 
-export interface AppConfig {
-  email: string;
+export interface ProviderCredentials {
+  username: string;
   password: string;
-  baseUrl: string;
-  geo: { latitude: number; longitude: number };
+}
+
+export interface GeoCoordinates {
+  latitude: number;
+  longitude: number;
+}
+
+/** Times are "HH:MM" in 24-hour form; workDays are 0=Sunday .. 6=Saturday. */
+export interface ScheduleConfig {
+  clockInTime: string;
+  clockOutTime: string;
+  workDays: readonly number[];
+  jitterMinutes: number;
+}
+
+export interface AppConfig {
+  provider: string;
+  credentials: ProviderCredentials;
+  baseUrl: string | undefined;
+  geo: GeoCoordinates;
   timezone: string;
+  schedule: ScheduleConfig;
   dryRun: boolean;
   debug: boolean;
 }
 
-/** What the ZenHR dashboard reports about the current day. */
+/** Passed to provider methods so they can log and honour dry-run/debug flags. */
+export interface RunContext {
+  config: AppConfig;
+  debug(message: string): void;
+}
+
+/** What a provider reports about the current day. */
 export interface DayStatus {
   clockInTime: string | null;
   clockOutTime: string | null;
   isHoliday: boolean;
   isOnLeave: boolean;
-  /** Raw text scraped from the attendance widget, kept for logging and selector debugging. */
+  /** Raw scraped text, kept for logging and selector debugging. */
   rawWidgetText: string;
 }
 
 export interface LogEntry {
   timestamp: string;
+  provider: string;
   action: Action;
   outcome: string;
   recordedTime?: string | null;
