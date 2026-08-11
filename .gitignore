@@ -8,3 +8,4 @@ debug/
 
 # Rendered from .env by src/generate-plists.ts at install time.
 launchd/*.plist
+.DS_Store
