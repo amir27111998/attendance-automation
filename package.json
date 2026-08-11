@@ -1,0 +1,26 @@
+{
+  "name": "zenhr-attendance",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated ZenHR clock-in/clock-out via Playwright, scheduled with launchd",
+  "type": "module",
+  "scripts": {
+    "clockin": "tsx src/attendance.ts clockin",
+    "clockout": "tsx src/attendance.ts clockout",
+    "clockin:debug": "tsx src/attendance.ts clockin --debug",
+    "clockout:debug": "tsx src/attendance.ts clockout --debug",
+    "status": "tsx src/attendance.ts status --debug",
+    "typecheck": "tsc --noEmit",
+    "install:schedule": "./install.sh",
+    "uninstall:schedule": "./uninstall.sh"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7",
+    "playwright": "^1.50.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.3"
+  }
+}
