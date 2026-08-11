@@ -20,5 +20,9 @@ for action in clockin clockout; do
   echo "Removed $label"
 done
 
-echo
-echo "Scheduled wake (if configured) can be cleared with: sudo pmset repeat cancel"
+if pmset -g sched | grep -qi 'repeating power events'; then
+  echo
+  echo "A scheduled wake is still active:"
+  pmset -g sched | sed -n '/[Rr]epeating power events/,$p'
+  echo "Clear it with: sudo pmset repeat cancel"
+fi

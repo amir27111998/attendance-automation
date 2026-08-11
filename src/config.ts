@@ -1,7 +1,7 @@
 import { config as loadEnv } from 'dotenv';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Action, AppConfig, ScheduleConfig } from './types.js';
+import type { Action, AppConfig, ScheduleConfig, WakeConfig } from './types.js';
 
 export const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -115,6 +115,14 @@ export function loadSchedule(): ScheduleConfig {
     workDays: parseWorkDays(process.env.WORK_DAYS?.trim() || 'mon-fri'),
     jitterMinutes,
   };
+}
+
+export function loadWakeConfig(): WakeConfig {
+  const leadMinutes = numberFromEnv('WAKE_LEAD_MINUTES', 5);
+  if (leadMinutes < 0 || !Number.isInteger(leadMinutes)) {
+    throw new Error(`WAKE_LEAD_MINUTES must be a whole number >= 0, got ${leadMinutes}.`);
+  }
+  return { enabled: leadMinutes > 0, leadMinutes };
 }
 
 export function loadConfig(argv: readonly string[]): AppConfig {

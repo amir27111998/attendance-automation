@@ -36,6 +36,12 @@ export interface ScheduleConfig {
   jitterMinutes: number;
 }
 
+/** Scheduled Mac wake ahead of clock-in; disabled when leadMinutes is zero. */
+export interface WakeConfig {
+  enabled: boolean;
+  leadMinutes: number;
+}
+
 export interface AppConfig {
   provider: string;
   credentials: ProviderCredentials;

@@ -12,7 +12,8 @@
     "status": "tsx src/attendance.ts status --debug",
     "typecheck": "tsc --noEmit",
     "install:schedule": "./install.sh",
-    "uninstall:schedule": "./uninstall.sh"
+    "uninstall:schedule": "./uninstall.sh",
+    "setup:wake": "./setup-wake.sh"
   },
   "dependencies": {
     "dotenv": "^16.4.7",

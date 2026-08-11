@@ -12,6 +12,7 @@ npm install
 npx playwright install chromium
 cp .env.example .env      # fill in ATTENDANCE_USERNAME / ATTENDANCE_PASSWORD
 ./install.sh              # generates the launchd agents from .env and loads them
+./setup-wake.sh           # sudo: wakes the Mac before clock-in so it is not asleep
 ```
 
 ## Configuration
@@ -28,6 +29,7 @@ Everything lives in `.env`. Re-run `./install.sh` after changing any schedule va
 | `WORK_DAYS` | `mon-fri` | `mon-fri`, `sun-thu`, `1-5`, `mon,wed,fri` — 0 = Sunday |
 | `JITTER_MINUTES` | `10` | Random delay after the scheduled time; `0` disables |
 | `LAUNCHD_LABEL_PREFIX` | `com.zenhr` | launchd label and generated plist names |
+| `WAKE_LEAD_MINUTES` | `5` | Minutes before `CLOCK_IN_TIME` to wake the Mac; `0` disables |
 | `TIMEZONE` | `Asia/Karachi` | Working-day checks and browser context |
 | `GEO_LAT` / `GEO_LNG` | Karachi | Geolocation reported to the browser |
 | `DRY_RUN` | `0` | `1` runs every check but never clicks |
@@ -89,14 +91,22 @@ If the markup changes, run `npm run status` to dump the card text, a screenshot,
 
 launchd fires at the configured times in Mac local time; `run.sh` then sleeps a random `0..JITTER_MINUTES` before acting.
 
-If the Mac is asleep at fire time the job runs once on wake, so the timestamp is late but the action still happens. To wake it beforehand:
+A sleeping Mac runs nothing — the job fires once on wake instead, so the timestamp is late but the action still happens. `./setup-wake.sh` schedules a recurring wake `WAKE_LEAD_MINUTES` before `CLOCK_IN_TIME`, derived from the same `.env` values as the plists:
 
 ```bash
-sudo pmset repeat wakeorpoweron MTWRF 09:25:00
+./setup-wake.sh    # asks for sudo; with the defaults installs MTWRF 09:25:00
 pmset -g sched     # verify
 ```
 
-`pmset repeat` holds only one schedule, so clock-out depends on the Mac being awake. Lid-closed wake needs AC power. A fully powered-off Mac misses the run; the already-clocked checks make any later run safe.
+`install.sh` reports whether a wake is configured and prints the exact command it would run. Re-run `./setup-wake.sh` after changing `CLOCK_IN_TIME`, `WORK_DAYS`, or `WAKE_LEAD_MINUTES`.
+
+Limits worth knowing:
+
+- macOS keeps only **one** `pmset repeat` schedule, so clock-out relies on the Mac already being awake — or runs late on the next wake.
+- Waking with the lid closed needs AC power. On battery the Mac stays asleep until you open it.
+- A powered-off Mac misses the run entirely.
+
+None of these lose data: the already-clocked checks read live state, so a late run still clocks in if needed and skips if the action was already recorded.
 
 Test the scheduled path without waiting:
 
@@ -118,6 +128,8 @@ tail -f logs/attendance.log
 | `src/providers/zenhr/` | ZenHR implementation and its selectors |
 | `src/config.ts` | Env loading, schedule parsing, timezone logic |
 | `src/generate-plists.ts` | Renders launchd agents from `.env` |
+| `src/generate-wake-command.ts` | Derives the `pmset repeat` wake command from `.env` |
+| `setup-wake.sh` | Installs that wake schedule (needs sudo) |
 | `run.sh` | launchd entrypoint: resolves node, applies jitter |
 
 `state/<provider>.session.json` holds the saved browser session so most runs skip the login form. Delete it to force a fresh login.

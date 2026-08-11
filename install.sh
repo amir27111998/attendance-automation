@@ -44,7 +44,19 @@ launchctl list | grep "$LABEL_PREFIX" || true
 
 echo
 echo "Re-run ./install.sh after changing schedule values in .env."
-echo
-echo "Optional (needs sudo) — wake the Mac shortly before clock-in:"
-echo "  sudo pmset repeat wakeorpoweron MTWRF 09:25:00"
-echo "Verify with: pmset -g sched"
+
+WAKE_COMMAND="$(npx tsx src/generate-wake-command.ts 2>/dev/null || true)"
+
+if [[ -n "$WAKE_COMMAND" ]]; then
+  echo
+  if pmset -g sched | grep -qi 'repeating power events'; then
+    echo "Scheduled wake already present:"
+    pmset -g sched | sed -n '/[Rr]epeating power events/,$p'
+    echo "Run ./setup-wake.sh to replace it with the current .env schedule."
+  else
+    echo "No scheduled wake found — a sleeping Mac will run the job late."
+    echo "Install it with (needs sudo):"
+    echo "  ./setup-wake.sh"
+    echo "which runs: sudo $WAKE_COMMAND"
+  fi
+fi
