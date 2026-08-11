@@ -52,11 +52,11 @@ if [[ -n "$WAKE_COMMAND" ]]; then
   if pmset -g sched | grep -qi 'repeating power events'; then
     echo "Scheduled wake already present:"
     pmset -g sched | sed -n '/[Rr]epeating power events/,$p'
-    echo "Run ./setup-wake.sh to replace it with the current .env schedule."
+    echo "Replace it with the current .env schedule by running:"
   else
     echo "No scheduled wake found — a sleeping Mac will run the job late."
-    echo "Install it with (needs sudo):"
-    echo "  ./setup-wake.sh"
-    echo "which runs: sudo $WAKE_COMMAND"
+    echo "Install it by running:"
   fi
+  echo
+  echo "  sudo $WAKE_COMMAND"
 fi

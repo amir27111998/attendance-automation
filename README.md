@@ -12,8 +12,9 @@ npm install
 npx playwright install chromium
 cp .env.example .env      # fill in ATTENDANCE_USERNAME / ATTENDANCE_PASSWORD
 ./install.sh              # generates the launchd agents from .env and loads them
-./setup-wake.sh           # sudo: wakes the Mac before clock-in so it is not asleep
 ```
+
+`install.sh` finishes by printing a `sudo pmset` command that wakes the Mac before clock-in — run it too, otherwise a sleeping Mac clocks in late. See [Scheduling notes](#scheduling-notes).
 
 ## Configuration
 
@@ -91,14 +92,14 @@ If the markup changes, run `npm run status` to dump the card text, a screenshot,
 
 launchd fires at the configured times in Mac local time; `run.sh` then sleeps a random `0..JITTER_MINUTES` before acting.
 
-A sleeping Mac runs nothing — the job fires once on wake instead, so the timestamp is late but the action still happens. `./setup-wake.sh` schedules a recurring wake `WAKE_LEAD_MINUTES` before `CLOCK_IN_TIME`, derived from the same `.env` values as the plists:
+A sleeping Mac runs nothing — the job fires once on wake instead, so the timestamp is late but the action still happens. `install.sh` reports whether a wake is scheduled and prints a `pmset repeat` command derived from `CLOCK_IN_TIME`, `WORK_DAYS`, and `WAKE_LEAD_MINUTES`. With the defaults that is:
 
 ```bash
-./setup-wake.sh    # asks for sudo; with the defaults installs MTWRF 09:25:00
+sudo pmset repeat wakeorpoweron MTWRF 09:25:00
 pmset -g sched     # verify
 ```
 
-`install.sh` reports whether a wake is configured and prints the exact command it would run. Re-run `./setup-wake.sh` after changing `CLOCK_IN_TIME`, `WORK_DAYS`, or `WAKE_LEAD_MINUTES`.
+It needs sudo, so `install.sh` prints it rather than running it. Re-run it after changing any of those three values; `npx tsx src/generate-wake-command.ts` prints the current one on its own.
 
 Limits worth knowing:
 
@@ -129,7 +130,6 @@ tail -f logs/attendance.log
 | `src/config.ts` | Env loading, schedule parsing, timezone logic |
 | `src/generate-plists.ts` | Renders launchd agents from `.env` |
 | `src/generate-wake-command.ts` | Derives the `pmset repeat` wake command from `.env` |
-| `setup-wake.sh` | Installs that wake schedule (needs sudo) |
 | `run.sh` | launchd entrypoint: resolves node, applies jitter |
 
 `state/<provider>.session.json` holds the saved browser session so most runs skip the login form. Delete it to force a fresh login.
